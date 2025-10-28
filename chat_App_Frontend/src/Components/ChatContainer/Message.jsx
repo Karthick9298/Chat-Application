@@ -21,15 +21,15 @@ function Message({ messages, currentUserId }) {
     yesterday.setDate(yesterday.getDate() - 1);
 
     if (msgDate.toDateString() === today.toDateString()) {
-      return "Today";
+      return "TODAY";
     } else if (msgDate.toDateString() === yesterday.toDateString()) {
-      return "Yesterday";
+      return "YESTERDAY";
     } else {
       return msgDate.toLocaleDateString([], {
-        month: "short",
+        month: "numeric",
         day: "numeric",
         year: "numeric",
-      });
+      }).toUpperCase();
     }
   };
 
@@ -44,89 +44,95 @@ function Message({ messages, currentUserId }) {
   }, {});
 
   return (
-    <div className="flex-1 px-4 sm:px-6 py-4 overflow-y-auto">
+    <div 
+      className="flex-1 px-4 sm:px-16 py-4 overflow-y-auto"
+      style={{
+        backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d9dbd5' fill-opacity='0.15' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E")`,
+        backgroundColor: '#efeae2'
+      }}
+    >
       {messages && messages.length > 0 ? (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {Object.entries(groupedMessages).map(([date, msgs]) => (
             <div key={date}>
-              {/* Date Separator */}
+              {/* Date Separator - WhatsApp Style */}
               <div className="flex items-center justify-center my-4">
-                <div className="bg-gray-200 text-gray-600 text-xs px-3 py-1 rounded-full font-medium">
+                <div className="bg-[#e9edef] text-[#54656f] text-xs px-3 py-1.5 rounded-md shadow-sm font-normal">
                   {date}
                 </div>
               </div>
 
               {/* Messages for this date */}
-              <ul className="space-y-3">
-                {msgs.map((msg, index) => {
+              <div className="space-y-1">
+                {msgs.map((msg) => {
                   const isCurrentUser = msg.sender === currentUserId;
-                  const showAvatar = index === 0 || msgs[index - 1].sender !== msg.sender;
 
                   return (
-                    <li
+                    <div
                       key={msg._id}
-                      className={`flex items-end gap-2 ${isCurrentUser ? "justify-end" : "justify-start"}`}
+                      className={`flex ${isCurrentUser ? "justify-end" : "justify-start"}`}
                     >
-                      {!isCurrentUser && (
-                        <div className={`w-8 h-8 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center text-white text-xs font-bold shadow-sm ${showAvatar ? "" : "invisible"}`}>
-                          {msg.senderName?.[0]?.toUpperCase() || "U"}
-                        </div>
-                      )}
-
                       <div
-                        className={`group relative max-w-[70%] ${isCurrentUser ? "items-end" : "items-start"}`}
+                        className={`max-w-[65%] px-3 py-2 rounded-lg shadow-sm relative
+                          ${
+                            isCurrentUser
+                              ? "bg-[#d9fdd3] rounded-tr-none"
+                              : "bg-white rounded-tl-none"
+                          }
+                        `}
+                        style={{
+                          boxShadow: '0 1px 0.5px rgba(0,0,0,0.13)'
+                        }}
                       >
-                        <div
-                          className={`px-4 py-2.5 rounded-2xl shadow-sm transition-all duration-200 hover:shadow-md
-                            ${
-                              isCurrentUser
-                                ? "bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-br-none"
-                                : "bg-white text-gray-800 border border-gray-200 rounded-bl-none"
-                            }
-                          `}
-                        >
-                          <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
-                            {msg.content}
-                          </p>
-                        </div>
-                        <div
-                          className={`flex items-center gap-1 mt-1 px-2 ${
-                            isCurrentUser ? "justify-end" : "justify-start"
-                          }`}
-                        >
-                          <span className="text-[0.65rem] text-gray-500">
+                        <p className="text-[14.2px] leading-[19px] text-[#111b21] break-words whitespace-pre-wrap">
+                          {msg.content}
+                        </p>
+                        <div className="flex items-center justify-end gap-1 mt-1">
+                          <span className="text-[11px] text-[#667781]">
                             {formatTime(msg.createdAt)}
                           </span>
                           {isCurrentUser && (
-                            <svg
-                              className="w-3.5 h-3.5 text-blue-500"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                clipRule="evenodd"
-                              />
+                            <svg className="w-4 h-4 text-[#53bdeb]" viewBox="0 0 16 15">
+                              <path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
                             </svg>
                           )}
                         </div>
+                        {/* Message tail */}
+                        <div 
+                          className={`absolute bottom-0 ${isCurrentUser ? '-right-2' : '-left-2'}`}
+                          style={{
+                            width: 0,
+                            height: 0,
+                            borderStyle: 'solid',
+                            ...(isCurrentUser ? {
+                              borderWidth: '0 0 13px 10px',
+                              borderColor: `transparent transparent #d9fdd3 transparent`
+                            } : {
+                              borderWidth: '0 10px 13px 0',
+                              borderColor: `transparent white transparent transparent`
+                            })
+                          }}
+                        ></div>
                       </div>
-
-                      {isCurrentUser && <div className="w-8"></div>}
-                    </li>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             </div>
           ))}
           <div ref={messagesEndRef} />
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center h-full text-gray-400">
-          <div className="text-6xl mb-4">💬</div>
-          <p className="text-lg font-medium mb-2">No messages yet</p>
-          <p className="text-sm">Send a message to start the conversation!</p>
+        <div className="flex flex-col items-center justify-center h-full">
+          <div className="text-[#54656f] text-center">
+            <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[#d9fdd3] flex items-center justify-center">
+              <svg className="w-10 h-10 text-[#00a884]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+              </svg>
+            </div>
+            <p className="text-lg font-light mb-1">No messages here yet...</p>
+            <p className="text-sm text-[#667781]">Send a message to start the chat</p>
+          </div>
         </div>
       )}
     </div>

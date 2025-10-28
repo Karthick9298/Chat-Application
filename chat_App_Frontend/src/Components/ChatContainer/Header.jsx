@@ -1,87 +1,85 @@
 import React, { useState } from "react";
-import UserProfilePopup from "../User/UserProfilePopup";
 
-function Header({ user, onLogout, selectedUser }) {
-  const [showProfile, setShowProfile] = useState(false);
+function Header({ selectedUser, onLogout }) {
   const [showMenu, setShowMenu] = useState(false);
 
   return (
-    <header className="w-full bg-white border-b border-gray-200 shadow-sm">
-      <div className="flex items-center justify-between px-6 py-3">
-        {/* Left: Selected User Info or App Logo */}
+    <header className="bg-[#f0f2f5] border-b border-[#d1d7db] px-4 py-2.5">
+      <div className="flex items-center justify-between">
         {selectedUser ? (
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
-              {selectedUser?.username?.[0]?.toUpperCase() || "👤"}
+          <>
+            {/* Selected User Info */}
+            <div className="flex items-center gap-3 flex-1">
+              <div className="w-10 h-10 rounded-full bg-[#dfe5e7] flex items-center justify-center text-[#54656f] font-semibold text-lg">
+                {selectedUser?.username?.[0]?.toUpperCase() || "👤"}
+              </div>
+              <div className="flex flex-col">
+                <h2 className="font-medium text-[#111b21] text-base">
+                  {selectedUser.username || selectedUser.email}
+                </h2>
+                <p className="text-xs text-[#667781]">
+                  Online
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col">
-              <h2 className="font-semibold text-gray-900 text-base">
-                {selectedUser.username || selectedUser.email}
-              </h2>
-              <p className="text-xs text-green-500 flex items-center gap-1">
-                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-                Online
-              </p>
+
+            {/* Action Icons */}
+            <div className="flex items-center gap-5">
+              {/* Search */}
+              <button className="text-[#54656f] hover:text-[#111b21] transition">
+                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M15.009 13.805h-.636l-.22-.219a5.184 5.184 0 001.256-3.386 5.207 5.207 0 10-5.207 5.208 5.183 5.183 0 003.385-1.255l.221.22v.635l4.004 3.999 1.194-1.195-3.997-4.007zm-4.808 0a3.605 3.605 0 11-.001-7.209 3.605 3.605 0 01.001 7.209z"/>
+                </svg>
+              </button>
+
+              {/* More Options */}
+              <div className="relative">
+                <button 
+                  onClick={() => setShowMenu(!showMenu)}
+                  className="text-[#54656f] hover:text-[#111b21] transition"
+                >
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 7a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z"/>
+                  </svg>
+                </button>
+
+                {showMenu && (
+                  <div className="absolute right-0 top-10 w-52 bg-white rounded shadow-lg py-2 z-50">
+                    <button className="w-full px-6 py-3 text-left text-[#3b4a54] hover:bg-[#f5f6f6] transition text-sm">
+                      Contact info
+                    </button>
+                    <button className="w-full px-6 py-3 text-left text-[#3b4a54] hover:bg-[#f5f6f6] transition text-sm">
+                      Select messages
+                    </button>
+                    <button className="w-full px-6 py-3 text-left text-[#3b4a54] hover:bg-[#f5f6f6] transition text-sm">
+                      Mute notifications
+                    </button>
+                    <button className="w-full px-6 py-3 text-left text-[#3b4a54] hover:bg-[#f5f6f6] transition text-sm">
+                      Clear messages
+                    </button>
+                    <div className="border-t border-[#e9edef] my-1"></div>
+                    <button 
+                      onClick={onLogout}
+                      className="w-full px-6 py-3 text-left text-[#d9534f] hover:bg-[#f5f6f6] transition text-sm"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </>
         ) : (
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xl shadow-md">
+          <div className="flex items-center gap-3 flex-1">
+            <div className="w-10 h-10 rounded-full bg-[#00a884] flex items-center justify-center text-white text-xl">
               💬
             </div>
-            <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            <h1 className="text-lg font-medium text-[#111b21]">
               ChatApp
             </h1>
           </div>
         )}
-
-        {/* Right: User Profile & Menu */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowProfile(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-gray-100 transition-colors"
-          >
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md">
-              {user?.username?.[0]?.toUpperCase() || "👤"}
-            </div>
-            <div className="hidden md:block text-left">
-              <p className="text-sm font-semibold text-gray-900">
-                {user?.username || "User"}
-              </p>
-              <p className="text-xs text-gray-500">My Account</p>
-            </div>
-          </button>
-
-          <div className="relative">
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-              </svg>
-            </button>
-
-            {showMenu && (
-              <div className="absolute right-0 top-12 w-48 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
-                <button
-                  onClick={onLogout}
-                  className="w-full px-4 py-2 text-left text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                  Logout
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
-
-      {showProfile && (
-        <UserProfilePopup user={user} onClose={() => setShowProfile(false)} />
-      )}
     </header>
   );
 }
