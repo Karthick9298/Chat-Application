@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { useSocket } from "../../Context/SocketContext/SocketProvider";
 import { useAuth } from "../../Context/AuthContext/AuthProvider";
 import { apiRequest } from "../../Utils/api";
@@ -6,15 +6,76 @@ import { apiRequest } from "../../Utils/api";
 function MessageInput({ selectedUser, onMessageSent }) {
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState("");
   const socket = useSocket();
   const { user } = useAuth();
   const inputRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+
+  const emitTyping = useCallback((typing) => {
+    if (socket && selectedUser) {
+      socket.emit("typing", {
+        receiverId: selectedUser._id,
+        isTyping: typing,
+      });
+    }
+  }, [socket, selectedUser]);
+
+  const handleMessageChange = (e) => {
+    const newMessage = e.target.value;
+    
+    // Input validation
+    if (newMessage.length > 5000) {
+      setError("Message too long (max 5000 characters)");
+      return;
+    }
+    
+    setError("");
+    setMessage(newMessage);
+
+    // Emit typing event
+    if (newMessage.trim() && !typingTimeoutRef.current) {
+      emitTyping(true);
+    }
+
+    // Clear previous timeout
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    // Stop typing after 2 seconds of inactivity
+    typingTimeoutRef.current = setTimeout(() => {
+      emitTyping(false);
+      typingTimeoutRef.current = null;
+    }, 2000);
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!message.trim() || !selectedUser || isSending) return;
+    
+    // Validation
+    if (!message.trim()) {
+      setError("Message cannot be empty");
+      return;
+    }
+    
+    if (!selectedUser) {
+      setError("No user selected");
+      return;
+    }
+    
+    if (isSending) return;
+
+    // Stop typing indicator
+    emitTyping(false);
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
 
     setIsSending(true);
+    setError("");
+    
     try {
       // 1. Send to backend for persistence
       await apiRequest("http://localhost:5000/api/messages", "POST", {
@@ -36,6 +97,7 @@ function MessageInput({ selectedUser, onMessageSent }) {
       inputRef.current?.focus();
     } catch (error) {
       console.error("Failed to send message:", error);
+      setError("Failed to send message. Please try again.");
     } finally {
       setIsSending(false);
     }
@@ -50,6 +112,11 @@ function MessageInput({ selectedUser, onMessageSent }) {
 
   return (
     <div className="bg-[#f0f2f5] px-4 py-3 border-t border-[#d1d7db]">
+      {error && (
+        <div className="mb-2 px-3 py-2 bg-[#fff4e6] border border-[#ffa500] text-[#d9534f] text-sm rounded">
+          {error}
+        </div>
+      )}
       <form onSubmit={handleSend} className="flex items-end gap-2">
         {/* Emoji Button */}
         <button
@@ -78,9 +145,10 @@ function MessageInput({ selectedUser, onMessageSent }) {
             rows={1}
             className="w-full px-4 py-2.5 bg-white border-0 rounded-lg text-[15px] resize-none focus:outline-none focus:ring-0 transition"
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={handleMessageChange}
             onKeyPress={handleKeyPress}
             placeholder="Type a message"
+            maxLength={5000}
             style={{
               minHeight: "42px",
               maxHeight: "120px",
@@ -90,6 +158,11 @@ function MessageInput({ selectedUser, onMessageSent }) {
               e.target.style.height = e.target.scrollHeight + "px";
             }}
           />
+          {message.length > 4500 && (
+            <span className="absolute bottom-1 right-2 text-xs text-[#667781]">
+              {message.length}/5000
+            </span>
+          )}
         </div>
 
         {/* Send/Mic Button */}

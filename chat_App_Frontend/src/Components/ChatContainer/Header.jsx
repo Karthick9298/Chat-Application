@@ -1,7 +1,29 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useOnlineUsers, useSocket } from "../../Context/SocketContext/SocketProvider";
 
 function Header({ selectedUser, onLogout }) {
   const [showMenu, setShowMenu] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const onlineUsers = useOnlineUsers();
+  const socket = useSocket();
+
+  const isUserOnline = selectedUser ? onlineUsers.has(selectedUser._id) : false;
+
+  useEffect(() => {
+    if (!socket || !selectedUser) return;
+
+    const handleTyping = ({ userId, isTyping: typing }) => {
+      if (userId === selectedUser._id) {
+        setIsTyping(typing);
+        if (typing) {
+          setTimeout(() => setIsTyping(false), 3000);
+        }
+      }
+    };
+
+    socket.on("user_typing", handleTyping);
+    return () => socket.off("user_typing", handleTyping);
+  }, [socket, selectedUser]);
 
   return (
     <header className="bg-[#f0f2f5] border-b border-[#d1d7db] px-4 py-2.5">
@@ -10,15 +32,24 @@ function Header({ selectedUser, onLogout }) {
           <>
             {/* Selected User Info */}
             <div className="flex items-center gap-3 flex-1">
-              <div className="w-10 h-10 rounded-full bg-[#dfe5e7] flex items-center justify-center text-[#54656f] font-semibold text-lg">
+              <div className="w-10 h-10 rounded-full bg-[#dfe5e7] flex items-center justify-center text-[#54656f] font-semibold text-lg relative">
                 {selectedUser?.username?.[0]?.toUpperCase() || "👤"}
+                {isUserOnline && (
+                  <span className="absolute bottom-0 right-0 w-3 h-3 bg-[#25d366] rounded-full border-2 border-[#f0f2f5]"></span>
+                )}
               </div>
               <div className="flex flex-col">
                 <h2 className="font-medium text-[#111b21] text-base">
                   {selectedUser.username || selectedUser.email}
                 </h2>
                 <p className="text-xs text-[#667781]">
-                  Online
+                  {isTyping ? (
+                    <span className="text-[#00a884] animate-pulse">typing...</span>
+                  ) : isUserOnline ? (
+                    "online"
+                  ) : (
+                    "offline"
+                  )}
                 </p>
               </div>
             </div>

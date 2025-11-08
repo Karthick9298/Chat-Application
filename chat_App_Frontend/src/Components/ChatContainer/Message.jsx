@@ -1,11 +1,54 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useSocket } from "../../Context/SocketContext/SocketProvider";
+import { apiRequest } from "../../Utils/api";
 
-function Message({ messages, currentUserId }) {
+function Message({ messages, currentUserId, selectedUser }) {
   const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const socket = useSocket();
 
+  // Auto-scroll to bottom when new messages arrive (only if already at bottom)
   useEffect(() => {
+    if (isAtBottom) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isAtBottom]);
+
+  // Mark messages as read when viewing
+  useEffect(() => {
+    if (!selectedUser || !messages.length || !socket) return;
+
+    const unreadMessages = messages.filter(
+      (msg) => msg.sender !== currentUserId && !msg.isRead
+    );
+
+    if (unreadMessages.length > 0) {
+      // Mark as read via API
+      apiRequest(`http://localhost:5000/api/messages/read/${selectedUser._id}`, "PUT")
+        .catch((err) => console.error("Failed to mark messages as read:", err));
+
+      // Emit socket event for real-time update
+      socket.emit("messages_read", {
+        senderId: currentUserId,
+        receiverId: selectedUser._id,
+      });
+    }
+  }, [messages, selectedUser, currentUserId, socket]);
+
+  // Detect scroll position
+  const handleScroll = () => {
+    if (!messagesContainerRef.current) return;
+    
+    const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+    const atBottom = scrollHeight - scrollTop - clientHeight < 50;
+    setIsAtBottom(atBottom);
+  };
+
+  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    setIsAtBottom(true);
+  };
 
   const formatTime = (date) => {
     return new Date(date).toLocaleTimeString([], {
@@ -44,13 +87,16 @@ function Message({ messages, currentUserId }) {
   }, {});
 
   return (
-    <div 
-      className="flex-1 px-4 sm:px-16 py-4 overflow-y-auto"
-      style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d9dbd5' fill-opacity='0.15' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E")`,
-        backgroundColor: '#efeae2'
-      }}
-    >
+    <div className="relative flex-1">
+      <div 
+        ref={messagesContainerRef}
+        onScroll={handleScroll}
+        className="absolute inset-0 px-4 sm:px-16 py-4 overflow-y-auto"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d9dbd5' fill-opacity='0.15' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E")`,
+          backgroundColor: '#efeae2'
+        }}
+      >
       {messages && messages.length > 0 ? (
         <div className="space-y-3">
           {Object.entries(groupedMessages).map(([date, msgs]) => (
@@ -92,9 +138,19 @@ function Message({ messages, currentUserId }) {
                             {formatTime(msg.createdAt)}
                           </span>
                           {isCurrentUser && (
-                            <svg className="w-4 h-4 text-[#53bdeb]" viewBox="0 0 16 15">
-                              <path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
-                            </svg>
+                            <span title={msg.isRead ? "Read" : "Delivered"}>
+                              {msg.isRead ? (
+                                // Blue double check (read)
+                                <svg className="w-4 h-4 text-[#53bdeb]" viewBox="0 0 16 15">
+                                  <path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+                                </svg>
+                              ) : (
+                                // Gray double check (delivered)
+                                <svg className="w-4 h-4 text-[#667781]" viewBox="0 0 16 15">
+                                  <path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+                                </svg>
+                              )}
+                            </span>
                           )}
                         </div>
                         {/* Message tail */}
@@ -134,6 +190,20 @@ function Message({ messages, currentUserId }) {
             <p className="text-sm text-[#667781]">Send a message to start the chat</p>
           </div>
         </div>
+      )}
+      </div>
+
+      {/* Scroll to bottom button */}
+      {!isAtBottom && (
+        <button
+          onClick={scrollToBottom}
+          className="absolute bottom-4 right-8 bg-white rounded-full p-2 shadow-lg hover:shadow-xl transition-all"
+          title="Scroll to bottom"
+        >
+          <svg className="w-6 h-6 text-[#54656f]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+          </svg>
+        </button>
       )}
     </div>
   );

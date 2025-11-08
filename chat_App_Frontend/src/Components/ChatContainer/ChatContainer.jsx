@@ -39,6 +39,8 @@ function ChatContainer() {
 
   useEffect(() => {
     if (!socket) return;
+    
+    // Handle incoming messages
     const handler = (msg) => {
       if (
         selectedUser &&
@@ -53,12 +55,32 @@ function ChatContainer() {
             receiver: msg.receiverId,
             content: msg.content,
             createdAt: msg.timestamp || new Date(),
+            isRead: false,
           },
         ]);
       }
     };
+    
+    // Handle read receipts
+    const readHandler = ({ senderId, receiverId }) => {
+      if (selectedUser && (senderId === selectedUser._id || receiverId === selectedUser._id)) {
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.sender === user._id && msg.receiver === selectedUser._id
+              ? { ...msg, isRead: true, readAt: new Date() }
+              : msg
+          )
+        );
+      }
+    };
+    
     socket.on("receive_message", handler);
-    return () => socket.off("receive_message", handler);
+    socket.on("messages_read", readHandler);
+    
+    return () => {
+      socket.off("receive_message", handler);
+      socket.off("messages_read", readHandler);
+    };
   }, [socket, selectedUser, user]);
 
   const reloadMessages = () => {
@@ -94,7 +116,7 @@ function ChatContainer() {
               </div>
             ) : (
               <>
-                <Message messages={messages} currentUserId={user._id} />
+                <Message messages={messages} currentUserId={user._id} selectedUser={selectedUser} />
                 <MessageInput
                   selectedUser={selectedUser}
                   onMessageSent={reloadMessages}
