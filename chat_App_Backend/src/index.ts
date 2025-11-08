@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes';
 import userRoutes from './routes/userRoutes';
 import cookieParser from "cookie-parser";
 import messageRoutes from "./routes/messageRoutes";
+import { apiLimiter } from "./middlewares/rateLimiter";
 
 import { socketHandler } from "./sockets/socket";
 import { Server } from 'socket.io';
@@ -37,8 +38,10 @@ app.use(cors({
 
 // middleware to parse JSON bodies
 app.use(express.json());
-// app.use(cors());
 app.use(cookieParser());
+
+// Apply rate limiting to all API routes
+app.use("/api", apiLimiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);

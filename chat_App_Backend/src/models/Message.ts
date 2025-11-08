@@ -21,6 +21,14 @@ const messageSchema = new Schema<IMessage>(
       type: Date,
       default: Date.now,
     },
+    isRead: {
+      type: Boolean,
+      default: false,
+    },
+    readAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

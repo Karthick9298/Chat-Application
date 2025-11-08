@@ -52,3 +52,40 @@ export const getMessagesBetweenUsers = async (
   }
 };
 
+// PUT /api/messages/mark-read
+export const markMessagesAsRead = async (
+  req: AuthRequest,
+  res: Response
+): Promise<any> => {
+  const { senderId } = req.body;
+
+  try {
+    if (!req.user) return res.status(401).json(errorResponse("Unauthorized"));
+
+    // Mark all messages from senderId to current user as read
+    const result = await Message.updateMany(
+      {
+        sender: senderId,
+        receiver: req.user._id,
+        isRead: false,
+      },
+      {
+        $set: {
+          isRead: true,
+          readAt: new Date(),
+        },
+      }
+    );
+
+    return res.status(200).json(
+      successResponse("Messages marked as read", {
+        modifiedCount: result.modifiedCount,
+      })
+    );
+  } catch (err) {
+    return res
+      .status(500)
+      .json(errorResponse("Marking messages as read failed", err instanceof Error ? err.message : err));
+  }
+};
+

@@ -5,4 +5,6 @@ export interface IMessage extends Document {
   receiver: string;
   content: string;
   timestamp: Date;
+  isRead: boolean;
+  readAt: Date | null;
 }
